@@ -66,7 +66,7 @@ function Fila({
           <button
             type="button"
             onClick={onEditar}
-            className="grid size-10 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            className="grid size-11 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground md:size-10"
             aria-label="Cambiar esta fecha"
           >
             <Pencil className="size-4" />
@@ -74,7 +74,7 @@ function Fila({
           <button
             type="button"
             onClick={onBorrar}
-            className="grid size-10 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-red-300"
+            className="grid size-11 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-red-300 md:size-10"
             aria-label="Borrar esta fecha"
           >
             <Trash2 className="size-4" />

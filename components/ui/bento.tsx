@@ -4,6 +4,7 @@
 // (tarjetas con esquinas de 26px, selector en pastillas, contadores animados y medidor semicircular).
 
 import * as React from "react"
+import { X } from "lucide-react"
 
 export const EASE = "cubic-bezier(0.22, 1, 0.36, 1)"
 
@@ -106,7 +107,7 @@ export function Pills<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="inline-flex max-w-full overflow-x-auto rounded-full border border-border p-0.5 [scrollbar-width:none]"
+      className="inline-flex max-w-full overflow-x-auto rounded-full border border-border p-0.5 [scrollbar-width:none] max-md:flex-wrap max-md:gap-2 max-md:overflow-visible max-md:rounded-none max-md:border-0 max-md:p-0"
     >
       {options.map((o) => (
         <button
@@ -116,7 +117,7 @@ export function Pills<T extends string>({
           aria-checked={o === value}
           onClick={() => onChange(o)}
           className={cx(
-            "shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11 max-md:border max-md:border-border max-md:px-3.5 max-md:text-sm",
             o === value ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
           )}
         >
@@ -203,23 +204,25 @@ export function Modal({
       aria-label={title}
       className={cx(
         "m-auto w-[calc(100%-2rem)] rounded-[26px] border border-border bg-card p-0 text-card-foreground backdrop:bg-black/60 backdrop:backdrop-blur-sm",
+        // En el móvil, pantalla completa: más espacio y el botón de cerrar siempre a mano
+        "max-md:m-0 max-md:h-dvh max-md:max-h-none max-md:w-full max-md:max-w-none max-md:rounded-none max-md:border-0",
         wide ? "max-w-5xl" : "max-w-lg"
       )}
     >
       {open && (
-        <div className="p-5 sm:p-6">
-          <header className="mb-5 flex items-center justify-between gap-4">
+        <div className="pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-6">
+          <header className="sticky top-0 z-10 flex items-center justify-between gap-4 bg-card px-5 pb-4 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6 sm:pt-6 max-md:border-b max-md:border-border">
             <h2 className="font-serif text-2xl font-semibold tracking-tight">{title}</h2>
             <button
               type="button"
               onClick={onClose}
-              className="grid size-9 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
+              className="grid size-11 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground md:size-9"
               aria-label="Cerrar"
             >
-              ✕
+              <X className="size-5" aria-hidden />
             </button>
           </header>
-          {children}
+          <div className="px-5 pt-4 sm:px-6 md:pt-1">{children}</div>
         </div>
       )}
     </dialog>
@@ -230,7 +233,7 @@ export const inputCls =
   "w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-base outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/20"
 
 export const btnPrimary =
-  "inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-4 py-2 text-sm font-semibold text-background transition hover:opacity-90 disabled:opacity-60"
+  "inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-4 py-2 text-sm font-semibold text-background transition hover:opacity-90 disabled:opacity-60 max-md:min-h-11 max-md:text-base"
 
 export const btnGhost =
-  "inline-flex items-center justify-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:bg-muted disabled:opacity-60"
+  "inline-flex items-center justify-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-semibold transition hover:bg-muted disabled:opacity-60 max-md:min-h-11 max-md:text-base"

@@ -12,6 +12,7 @@ import {
   ExternalLinkIcon,
   LayoutGridIcon,
   LogOutIcon,
+  MenuIcon,
   PlusIcon,
   RefreshCwIcon,
   ShieldCheckIcon,
@@ -49,6 +50,7 @@ import {
 } from "@/components/ui/sidebar"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { ROL_LABEL, type Rol } from "@/lib/panel"
+import { cx } from "@/components/ui/bento"
 import { site } from "@/lib/site"
 import { diasHasta, formatoFecha, horaCorta, type Bautismo } from "@/lib/bautismo"
 
@@ -95,7 +97,7 @@ function NavLink({ item, activo }: { item: ItemNav; activo: boolean }) {
   const { setOpenMobile } = useSidebar()
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={activo} tooltip={item.titulo}>
+      <SidebarMenuButton asChild isActive={activo} tooltip={item.titulo} className="max-md:h-11 max-md:text-base">
         <a href={`#/${item.vista}`} onClick={() => setOpenMobile(false)} aria-current={activo ? "page" : undefined}>
           {item.icon}
           <span>{item.titulo}</span>
@@ -173,7 +175,7 @@ function PanelSidebar({
   return (
     <Sidebar collapsible="icon" variant="floating">
       <SidebarHeader className="h-14 justify-center">
-        <SidebarMenuButton asChild size="lg">
+        <SidebarMenuButton asChild size="lg" className="max-md:h-12">
           <a href="#/resumen" onClick={() => setOpenMobile(false)}>
             <span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted ring-1 ring-border">
               <Droplets className="size-4 text-accent" />
@@ -188,7 +190,7 @@ function PanelSidebar({
             <SidebarMenuItem>
               <SidebarMenuButton
                 asChild
-                className="bg-sidebar-primary font-semibold text-sidebar-primary-foreground hover:bg-sidebar-primary/90 hover:text-sidebar-primary-foreground active:bg-sidebar-primary/90 active:text-sidebar-primary-foreground"
+                className="max-md:h-11 max-md:text-base bg-sidebar-primary font-semibold text-sidebar-primary-foreground hover:bg-sidebar-primary/90 hover:text-sidebar-primary-foreground active:bg-sidebar-primary/90 active:text-sidebar-primary-foreground"
                 tooltip={principal.titulo}
               >
                 <a href={principal.href} onClick={() => setOpenMobile(false)}>
@@ -214,7 +216,7 @@ function PanelSidebar({
         <ProximoBautismoCard proximo={proximo} />
         <SidebarMenu className="mt-2">
           <SidebarMenuItem>
-            <SidebarMenuButton asChild className="text-muted-foreground" size="sm" tooltip="Ver la web">
+            <SidebarMenuButton asChild className="text-muted-foreground max-md:h-11 max-md:text-base" size="sm" tooltip="Ver la web">
               <a href="/" target="_blank" rel="noreferrer">
                 <ExternalLinkIcon />
                 <span>Ver la web</span>
@@ -223,7 +225,7 @@ function PanelSidebar({
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton
-              className="text-muted-foreground"
+              className="text-muted-foreground max-md:h-11 max-md:text-base"
               size="sm"
               tooltip="Cerrar sesión"
               onClick={() => supabase?.auth.signOut()}
@@ -257,7 +259,7 @@ function UsuarioMenu({ nombre, rol, email }: { nombre: string; rol: Rol; email?:
           aria-label={`Cuenta de ${nombre}`}
           className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <Avatar className="size-9">
+          <Avatar className="size-11 md:size-9">
             <AvatarFallback className="bg-muted font-label text-base tracking-wide">{iniciales(nombre)}</AvatarFallback>
           </Avatar>
         </button>
@@ -284,6 +286,63 @@ function UsuarioMenu({ nombre, rol, email }: { nombre: string; rol: Rol; email?:
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+/** Navegación inferior en el móvil: las secciones más usadas al alcance del pulgar. */
+function BarraInferior({ vista, pendientes }: { vista: Vista; pendientes: number }) {
+  const { setOpenMobile } = useSidebar()
+  const items: { vista: Vista; titulo: string; icon: React.ReactNode; badge?: number }[] = [
+    { vista: "resumen", titulo: "Resumen", icon: <LayoutGridIcon /> },
+    { vista: "candidatos", titulo: "Candidatos", icon: <UsersIcon />, badge: pendientes },
+    { vista: "fechas", titulo: "Fechas", icon: <CalendarDaysIcon /> },
+    { vista: "batas", titulo: "Batas", icon: <ShirtIcon /> },
+  ]
+  const enMenu = !items.some((i) => i.vista === vista)
+  return (
+    <nav
+      aria-label="Secciones"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-sidebar-border bg-sidebar/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+    >
+      <ul className="grid grid-cols-5">
+        {items.map((i) => {
+          const activo = i.vista === vista
+          return (
+            <li key={i.vista}>
+              <a
+                href={`#/${i.vista}`}
+                aria-current={activo ? "page" : undefined}
+                className={cx(
+                  "relative flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium transition-colors [&_svg]:size-5",
+                  activo ? "text-accent" : "text-muted-foreground",
+                )}
+              >
+                {i.icon}
+                {i.titulo}
+                {!!i.badge && (
+                  <span className="absolute left-1/2 top-2 ml-2 min-w-5 rounded-full bg-accent px-1 text-center text-[11px] font-bold leading-5 text-accent-foreground">
+                    {i.badge}
+                  </span>
+                )}
+              </a>
+            </li>
+          )
+        })}
+        <li>
+          <button
+            type="button"
+            onClick={() => setOpenMobile(true)}
+            className={cx(
+              "flex min-h-16 w-full flex-col items-center justify-center gap-1 text-xs font-medium [&_svg]:size-5",
+              enMenu ? "text-accent" : "text-muted-foreground",
+            )}
+          >
+            <MenuIcon />
+            Más
+          </button>
+        </li>
+      </ul>
+    </nav>
   )
 }
 
@@ -314,10 +373,10 @@ export function PanelShell({
     <TooltipProvider>
       <SidebarProvider>
         <PanelSidebar vista={vista} admin={admin} pendientes={pendientes} proximo={proximo} />
-        <SidebarInset className="min-w-0 p-4 md:p-6">
+        <SidebarInset className="min-w-0 p-4 pb-28 md:p-6">
           <header className="mb-6 flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-3">
-              <SidebarTrigger className="size-9" aria-label="Abrir o cerrar el menú" />
+              <SidebarTrigger className="size-11 md:size-9" aria-label="Abrir o cerrar el menú" />
               <Separator className="h-4 data-[orientation=vertical]:self-center" orientation="vertical" />
               <h1 className="truncate font-label text-2xl tracking-[0.06em]">{TITULOS[vista]}</h1>
             </div>
@@ -326,7 +385,7 @@ export function PanelShell({
                 aria-label="Actualizar datos"
                 size="icon"
                 variant="ghost"
-                className="size-9"
+                className="size-11 md:size-9"
                 onClick={onRecargar}
               >
                 <RefreshCwIcon className={recargando ? "animate-spin" : ""} />
@@ -337,6 +396,7 @@ export function PanelShell({
           </header>
           <div className="flex flex-1 flex-col gap-4">{children}</div>
         </SidebarInset>
+        <BarraInferior vista={vista} pendientes={pendientes} />
       </SidebarProvider>
     </TooltipProvider>
   )

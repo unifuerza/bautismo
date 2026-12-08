@@ -11,7 +11,20 @@ import {
   type Rol,
 } from "@/lib/panel"
 import { Cargando, Login, SinPermiso, useAcceso } from "./acceso"
-import { DashboardResumen } from "./dashboard-resumen"
+import dynamic from "next/dynamic"
+
+// Los gráficos (Recharts) solo se descargan al abrir el Resumen
+const DashboardResumen = dynamic(() => import("./dashboard-resumen").then((m) => m.DashboardResumen), {
+  ssr: false,
+  loading: () => (
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4" aria-busy="true" aria-label="Cargando resumen">
+      {Array.from({ length: 4 }, (_, i) => (
+        <div key={i} className="h-36 animate-pulse rounded-xl border border-border bg-card" />
+      ))}
+      <div className="h-80 animate-pulse rounded-xl border border-border bg-card md:col-span-2 lg:col-span-4" />
+    </div>
+  ),
+})
 import { PanelShell, useRuta } from "./shell"
 import { BatasTile, calcularPlanchadas, RegistroBatasTile } from "./batas"
 import { BautizadosTile, CandidatosTile } from "./candidatos"

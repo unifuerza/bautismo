@@ -134,7 +134,7 @@ export function EquipoTile({
                         type="button"
                         onClick={() => reenviar(m)}
                         disabled={ocupado === m.user_id}
-                        className="inline-flex items-center gap-1 font-semibold text-accent hover:underline disabled:opacity-60"
+                        className="inline-flex items-center gap-1 font-semibold text-accent hover:underline disabled:opacity-60 max-md:min-h-11 max-md:text-sm"
                       >
                         <RotateCw className="size-3" /> Reenviar correo
                       </button>
@@ -159,7 +159,7 @@ export function EquipoTile({
                   <button
                     type="button"
                     onClick={() => quitar(m)}
-                    className="grid size-8 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-red-300"
+                    className="grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-red-300 md:size-8"
                     aria-label={`Quitar acceso a ${m.nombre}`}
                   >
                     <Trash2 className="size-3.5" />

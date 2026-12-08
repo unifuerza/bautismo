@@ -189,12 +189,12 @@ function GraficoInscripciones({ candidatos }: { candidatos: Candidato[] }) {
           <CardDescription>{paso === 1 ? "Por día" : "Por semana"}</CardDescription>
         </div>
         <Select onValueChange={(v) => setPeriodo(Number(v) as Periodo)} value={String(periodo)}>
-          <SelectTrigger aria-label="Periodo del gráfico" className="w-full min-w-40 sm:w-fit">
+          <SelectTrigger aria-label="Periodo del gráfico" className="w-full min-w-40 max-md:data-[size=default]:h-11 sm:w-fit">
             <SelectValue />
           </SelectTrigger>
           <SelectContent align="end">
             {PERIODOS.map((p) => (
-              <SelectItem key={p.v} value={String(p.v)}>
+              <SelectItem key={p.v} value={String(p.v)} className="max-md:min-h-11 max-md:text-base">
                 {p.label}
               </SelectItem>
             ))}
@@ -250,7 +250,7 @@ function GraficoInscripciones({ candidatos }: { candidatos: Candidato[] }) {
             {delta !== undefined ? " · frente al periodo anterior" : ""}
           </span>
         </div>
-        <Button asChild className="text-muted-foreground" size="sm" variant="ghost">
+        <Button asChild className="text-muted-foreground max-md:h-11" size="sm" variant="ghost">
           <a href="#/candidatos">
             Ver candidatos
             <ArrowRightIcon aria-hidden="true" data-icon="inline-end" />
@@ -346,7 +346,7 @@ function GraficoBatas({
           )}
           <span>{total ? `${Math.max(0, total - planchadas)} sin planchar` : "Indica el total de batas"}</span>
         </div>
-        <Button asChild className="text-muted-foreground" size="sm" variant="ghost">
+        <Button asChild className="text-muted-foreground max-md:h-11" size="sm" variant="ghost">
           <a href="#/batas">
             Ir a batas
             <ArrowRightIcon aria-hidden="true" data-icon="inline-end" />

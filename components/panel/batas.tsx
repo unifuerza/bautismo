@@ -55,7 +55,7 @@ export function BatasTile({
           <button
             type="button"
             onClick={() => setModo("total")}
-            className="inline-flex items-center gap-1 text-[12px] text-muted-foreground transition hover:text-foreground"
+            className="-mr-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-[12px] text-muted-foreground transition hover:text-foreground max-md:text-sm"
           >
             <Pencil className="size-3" /> Total: {total}
           </button>
@@ -351,7 +351,7 @@ export function RegistroBatasTile({
                 <button
                   type="button"
                   onClick={() => borrar(r)}
-                  className="grid size-8 place-items-center rounded-full text-muted-foreground opacity-0 transition group-hover:opacity-100 hover:bg-muted hover:text-foreground focus-visible:opacity-100"
+                  className="grid size-11 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground md:size-8 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
                   aria-label="Borrar registro"
                 >
                   <Trash2 className="size-3.5" />
