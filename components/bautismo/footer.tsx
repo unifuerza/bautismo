@@ -59,6 +59,9 @@ export function Footer() {
         <Link href="/privacidad" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-white">
           Política de privacidad
         </Link>
+        <Link href="/panel" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-white">
+          Portal del equipo
+        </Link>
       </div>
     </footer>
   )

@@ -8,6 +8,7 @@ import {
 } from "@/components/bautismo/sections"
 import { Inscripcion } from "@/components/bautismo/inscripcion"
 import { Footer } from "@/components/bautismo/footer"
+import { AccesoEquipo } from "@/components/bautismo/acceso-equipo"
 
 export default function BautismoPage() {
   return (
@@ -20,6 +21,7 @@ export default function BautismoPage() {
         <ProximoBautismo />
         <Preguntas />
         <Inscripcion />
+        <AccesoEquipo />
       </main>
       <Footer />
     </>
