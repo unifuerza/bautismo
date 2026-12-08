@@ -5,6 +5,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2"
 
 const ROLES = ["voluntario", "coordinador", "staff"]
+const ROL_LABEL: Record<string, string> = { voluntario: "Voluntario", coordinador: "Coordinador", staff: "Staff" }
 const PRODUCCION = "https://bautismo-beige.vercel.app"
 const ORIGEN_PERMITIDO = /^(https:\/\/bautismo[a-z0-9-]*\.vercel\.app|http:\/\/localhost:\d+)$/
 
@@ -51,6 +52,8 @@ Deno.serve(async (req) => {
   if (errUser || !quien.user) return respuesta(401, { error: "Sesión no válida" })
   const { data: esAdmin } = await cliente.rpc("es_admin")
   if (!esAdmin) return respuesta(403, { error: "Solo coordinadores y staff pueden dar acceso" })
+  // Nombre de quien invita, para personalizar el correo
+  const { data: yo } = await cliente.from("equipo").select("nombre").eq("user_id", quien.user.id).maybeSingle()
 
   let body: { email?: string; nombre?: string; rol?: string; accion?: string }
   try {
@@ -96,11 +99,25 @@ Deno.serve(async (req) => {
   let userId = existente?.id
   let enviado = false
 
+  // Al reenviar, el correo usa el nombre y el rol que ya tiene en el equipo
+  let nombreCorreo = nombre
+  let rolCorreo = accion === "invitar" ? rol : ""
+  if (accion === "reenviar" && existente) {
+    const { data: m } = await admin.from("equipo").select("nombre, rol").eq("user_id", existente.id).maybeSingle()
+    nombreCorreo = m?.nombre ?? ""
+    rolCorreo = m?.rol ?? ""
+  }
+
   if (!existente || !existente.verificado) {
     // Cuenta nueva o aún sin verificar: (re)enviar la invitación
     const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
       redirectTo,
-      data: { nombre: nombre || undefined },
+      // Disponibles en la plantilla del correo como {{ .Data.nombre }}, {{ .Data.rol }} y {{ .Data.invitado_por }}
+      data: {
+        nombre: nombreCorreo || undefined,
+        rol: ROL_LABEL[rolCorreo] ?? undefined,
+        invitado_por: yo?.nombre ?? undefined,
+      },
     })
     if (error) {
       const msg = error.message ?? ""
