@@ -3,6 +3,8 @@
 import * as React from "react"
 import { BookCheck, Camera, ImageIcon, Loader2, Phone, Plus, Search, Trash2 } from "lucide-react"
 import { btnGhost, btnPrimary, cx, inputCls, Modal, Pills, Tile } from "@/components/ui/bento"
+import { SelectorFecha } from "@/components/ui/fecha-hora"
+import { hoy } from "@/lib/bautismo"
 import {
   db,
   edad,
@@ -281,17 +283,19 @@ function FichaCandidato({
               )}
             </div>
           </div>
-          <div>
+          <div className="sm:col-span-2">
             <label htmlFor="fecha_nacimiento" className="mb-1.5 block text-sm font-medium">
               Fecha de nacimiento
             </label>
-            <input
+            <SelectorFecha
               id="fecha_nacimiento"
               name="fecha_nacimiento"
-              type="date"
-              max={new Date().toISOString().slice(0, 10)}
               defaultValue={candidato?.fecha_nacimiento ?? ""}
-              className={inputCls}
+              min="1900-01-01"
+              max={hoy()}
+              mesInicial="1990-01-01"
+              abiertoInicial={false}
+              opcional
             />
           </div>
         </div>
@@ -346,12 +350,13 @@ function FichaCandidato({
             <label htmlFor="fecha_bautismo" className="mb-1.5 block text-sm font-medium">
               Fecha del bautismo
             </label>
-            <input
+            <SelectorFecha
               id="fecha_bautismo"
               name="fecha_bautismo"
-              type="date"
-              defaultValue={candidato?.fecha_bautismo ?? new Date().toISOString().slice(0, 10)}
-              className={inputCls}
+              defaultValue={candidato?.fecha_bautismo ?? hoy()}
+              min="1900-01-01"
+              atajos="hoy"
+              abiertoInicial={false}
             />
           </div>
         )}

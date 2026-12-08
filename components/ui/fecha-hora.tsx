@@ -40,32 +40,60 @@ const SEMANA_LARGA = ["lunes", "martes", "miércoles", "jueves", "viernes", "sá
 
 /* ---------------- Fecha ---------------- */
 
+type Vista = "dias" | "meses" | "anios"
+const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"]
+
 export function SelectorFecha({
   name,
   defaultValue = "",
   id,
-  permitirPasadas = false,
+  min,
+  max,
+  atajos = "ninguno",
+  opcional = false,
+  abiertoInicial,
+  mesInicial,
+  onChange,
 }: {
   name: string
   defaultValue?: string
   id?: string
-  /** Si es false (por defecto), los días anteriores a hoy no se pueden elegir */
-  permitirPasadas?: boolean
+  /** Primer día que se puede elegir (AAAA-MM-DD). El valor inicial siempre se puede mantener. */
+  min?: string
+  /** Último día que se puede elegir (AAAA-MM-DD) */
+  max?: string
+  /** "domingo": botones Próximo domingo + Hoy · "hoy": solo Hoy · "ninguno" */
+  atajos?: "domingo" | "hoy" | "ninguno"
+  /** Muestra "Quitar fecha" para dejar el campo vacío */
+  opcional?: boolean
+  /** Abre el calendario al montar (por defecto: solo si no hay valor) */
+  abiertoInicial?: boolean
+  /** Mes que se enseña si no hay valor (AAAA-MM-DD); por defecto, hoy */
+  mesInicial?: string
+  onChange?: (valor: string) => void
 }) {
   const hoy = hoyMadrid()
   const [valor, setValor] = React.useState(defaultValue)
-  const [abierto, setAbierto] = React.useState(!defaultValue)
-  const inicial = desdeIso(defaultValue || hoy)
-  const [mes, setMes] = React.useState({ a: inicial.a, m: inicial.m })
-  const [foco, setFoco] = React.useState(defaultValue || hoy)
+  const [abierto, setAbierto] = React.useState(abiertoInicial ?? !defaultValue)
+  const base = desdeIso(defaultValue || mesInicial || hoy)
+  const [mes, setMes] = React.useState({ a: base.a, m: base.m })
+  const [vista, setVista] = React.useState<Vista>("dias")
+  const [foco, setFoco] = React.useState(defaultValue || mesInicial || hoy)
   const rejilla = React.useRef<HTMLDivElement>(null)
   const panelId = React.useId()
 
-  const deshabilitado = (iso: string) => !permitirPasadas && iso < hoy && iso !== defaultValue
+  const fuera = (iso: string) => iso !== defaultValue && ((!!min && iso < min) || (!!max && iso > max))
+  const anioMin = min ? desdeIso(min).a : 1900
+  const anioMax = max ? desdeIso(max).a : desdeIso(hoy).a + 5
+
+  const fijar = (v: string) => {
+    setValor(v)
+    onChange?.(v)
+  }
 
   const elegir = (iso: string) => {
-    if (deshabilitado(iso)) return
-    setValor(iso)
+    if (fuera(iso)) return
+    fijar(iso)
     setFoco(iso)
     const { a, m } = desdeIso(iso)
     setMes({ a, m })
@@ -113,8 +141,31 @@ export function SelectorFecha({
   const primero = aIso(mes.a, mes.m, 1)
   const huecos = diaSemana(primero)
   const dias = Array.from({ length: ultimoDia }, (_, i) => aIso(mes.a, mes.m, i + 1))
-  const titulo = formatoFecha(primero, { month: "long", year: "numeric" })
   const sugerido = proximoDomingo(hoy)
+  const decada = Math.floor(mes.a / 12) * 12
+  const anios = Array.from({ length: 12 }, (_, i) => decada + i)
+
+  const botonNav = (label: string, onClick: () => void, icono: React.ReactNode, off = false) => (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={off}
+      className="grid size-10 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-30"
+      aria-label={label}
+    >
+      {icono}
+    </button>
+  )
+
+  const celda = (activo: boolean, off: boolean) =>
+    cx(
+      "grid min-h-11 place-items-center rounded-full text-base tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+      activo
+        ? "bg-accent font-bold text-accent-foreground"
+        : off
+          ? "cursor-not-allowed text-muted-foreground/40"
+          : "hover:bg-muted",
+    )
 
   return (
     <div>
@@ -126,7 +177,7 @@ export function SelectorFecha({
         aria-expanded={abierto}
         aria-controls={panelId}
         className={cx(
-          "flex min-h-11 w-full items-center gap-3 rounded-xl border bg-background px-3.5 py-2.5 text-left text-base transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20",
+          "flex min-h-11 w-full items-center gap-3 rounded-xl border bg-background px-3.5 py-2.5 text-left text-base transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20 disabled:cursor-default disabled:opacity-90",
           abierto ? "border-primary" : "border-input hover:border-primary/60",
         )}
       >
@@ -140,106 +191,192 @@ export function SelectorFecha({
 
       {abierto && (
         <div id={panelId} className="mt-2 rounded-xl border border-border bg-background p-3 sm:p-4">
-          <div className="mb-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => elegir(sugerido)}
-              className="rounded-full border border-accent/40 bg-accent/10 px-3 py-1.5 text-sm font-semibold text-accent transition hover:bg-accent/20"
-            >
-              Próximo domingo · {formatoFecha(sugerido, { day: "numeric", month: "short" })}
-            </button>
-            <button
-              type="button"
-              onClick={() => elegir(hoy)}
-              className="rounded-full border border-border px-3 py-1.5 text-sm transition hover:bg-muted"
-            >
-              Hoy
-            </button>
-          </div>
+          {(atajos !== "ninguno" || (opcional && valor)) && (
+            <div className="mb-3 flex flex-wrap gap-2">
+              {atajos === "domingo" && (
+                <button
+                  type="button"
+                  onClick={() => elegir(sugerido)}
+                  className="rounded-full border border-accent/40 bg-accent/10 px-3 py-1.5 text-sm font-semibold text-accent transition hover:bg-accent/20"
+                >
+                  Próximo domingo · {formatoFecha(sugerido, { day: "numeric", month: "short" })}
+                </button>
+              )}
+              {atajos !== "ninguno" && !fuera(hoy) && (
+                <button
+                  type="button"
+                  onClick={() => elegir(hoy)}
+                  className="rounded-full border border-border px-3 py-1.5 text-sm transition hover:bg-muted"
+                >
+                  Hoy
+                </button>
+              )}
+              {opcional && valor && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    fijar("")
+                    setAbierto(false)
+                  }}
+                  className="rounded-full border border-border px-3 py-1.5 text-sm text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                >
+                  Quitar fecha
+                </button>
+              )}
+            </div>
+          )}
 
-          <div className="mb-2 flex items-center justify-between">
-            <p className="font-label text-xl capitalize tracking-[0.06em]" aria-live="polite">
-              {titulo}
-            </p>
+          {/* Cabecera: el título cambia entre días → meses → años */}
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setVista(vista === "dias" ? "meses" : vista === "meses" ? "anios" : "dias")}
+              className="rounded-lg px-1.5 py-1 font-label text-xl capitalize tracking-[0.06em] transition hover:bg-muted"
+              aria-label={vista === "dias" ? "Elegir mes y año" : vista === "meses" ? "Elegir año" : "Volver a los días"}
+              aria-live="polite"
+            >
+              {vista === "dias"
+                ? formatoFecha(primero, { month: "long", year: "numeric" })
+                : vista === "meses"
+                  ? mes.a
+                  : `${anios[0]} – ${anios[11]}`}
+              <ChevronRight
+                className={cx("ml-1 inline size-4 align-[-1px] transition", vista !== "dias" && "rotate-90")}
+                aria-hidden
+              />
+            </button>
             <div className="flex gap-1">
-              <button
-                type="button"
-                onClick={() => cambiarMes(-1)}
-                className="grid size-10 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
-                aria-label="Mes anterior"
-              >
-                <ChevronLeft className="size-5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => cambiarMes(1)}
-                className="grid size-10 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
-                aria-label="Mes siguiente"
-              >
-                <ChevronRight className="size-5" />
-              </button>
+              {vista === "dias" && (
+                <>
+                  {botonNav("Mes anterior", () => cambiarMes(-1), <ChevronLeft className="size-5" />)}
+                  {botonNav("Mes siguiente", () => cambiarMes(1), <ChevronRight className="size-5" />)}
+                </>
+              )}
+              {vista === "meses" && (
+                <>
+                  {botonNav("Año anterior", () => setMes((x) => ({ ...x, a: x.a - 1 })), <ChevronLeft className="size-5" />, mes.a <= anioMin)}
+                  {botonNav("Año siguiente", () => setMes((x) => ({ ...x, a: x.a + 1 })), <ChevronRight className="size-5" />, mes.a >= anioMax)}
+                </>
+              )}
+              {vista === "anios" && (
+                <>
+                  {botonNav("Años anteriores", () => setMes((x) => ({ ...x, a: x.a - 12 })), <ChevronLeft className="size-5" />, anios[0] <= anioMin)}
+                  {botonNav("Años siguientes", () => setMes((x) => ({ ...x, a: x.a + 12 })), <ChevronRight className="size-5" />, anios[11] >= anioMax)}
+                </>
+              )}
             </div>
           </div>
 
-          <div
-            ref={rejilla}
-            role="grid"
-            aria-label={titulo}
-            onKeyDown={(e) => {
-              navegandoConTeclado.current = true
-              onKeyDown(e)
-            }}
-            onPointerDown={() => (navegandoConTeclado.current = false)}
-            className="grid grid-cols-7 gap-1 text-center"
-          >
-            {SEMANA.map((s, i) => (
-              <span
-                key={s}
-                role="columnheader"
-                aria-label={SEMANA_LARGA[i]}
-                className={cx("pb-1 font-label text-base tracking-wide", i === 6 ? "text-accent" : "text-muted-foreground")}
-              >
-                {s}
-              </span>
-            ))}
-            {Array.from({ length: huecos }, (_, i) => (
-              <span key={`h${i}`} aria-hidden />
-            ))}
-            {dias.map((iso) => {
-              const n = desdeIso(iso).d
-              const sel = iso === valor
-              const esHoy = iso === hoy
-              const domingo = diaSemana(iso) === 6
-              const off = deshabilitado(iso)
-              return (
-                <button
-                  key={iso}
-                  type="button"
-                  role="gridcell"
-                  data-fecha={iso}
-                  tabIndex={iso === foco ? 0 : -1}
-                  aria-selected={sel}
-                  aria-disabled={off}
-                  aria-label={formatoFecha(iso, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-                  onClick={() => elegir(iso)}
-                  onFocus={() => setFoco(iso)}
-                  className={cx(
-                    "relative mx-auto grid size-10 place-items-center rounded-full text-base tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                    sel
-                      ? "bg-accent font-bold text-accent-foreground"
-                      : off
-                        ? "cursor-not-allowed text-muted-foreground/40"
-                        : cx("hover:bg-muted", domingo ? "font-bold text-accent" : "text-foreground"),
-                    esHoy && !sel && "ring-1 ring-border",
-                  )}
+          {vista === "anios" && (
+            <div className="grid grid-cols-3 gap-1 sm:grid-cols-4" role="group" aria-label="Años">
+              {anios.map((a) => {
+                const off = a < anioMin || a > anioMax
+                return (
+                  <button
+                    key={a}
+                    type="button"
+                    disabled={off}
+                    onClick={() => {
+                      setMes((x) => ({ ...x, a }))
+                      setVista("meses")
+                    }}
+                    className={celda(a === mes.a, off)}
+                  >
+                    {a}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+          {vista === "meses" && (
+            <div className="grid grid-cols-3 gap-1 sm:grid-cols-4" role="group" aria-label={`Meses de ${mes.a}`}>
+              {MESES_CORTOS.map((nombre, m) => {
+                const ultimo = new Date(Date.UTC(mes.a, m + 1, 0)).getUTCDate()
+                const off =
+                  (!!min && aIso(mes.a, m, ultimo) < min) || (!!max && aIso(mes.a, m, 1) > max)
+                return (
+                  <button
+                    key={nombre}
+                    type="button"
+                    disabled={off}
+                    onClick={() => {
+                      setMes((x) => ({ ...x, m }))
+                      setVista("dias")
+                    }}
+                    className={cx(celda(m === mes.m, off), "capitalize")}
+                  >
+                    {nombre}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+          {vista === "dias" && (
+            <div
+              ref={rejilla}
+              role="grid"
+              aria-label={formatoFecha(primero, { month: "long", year: "numeric" })}
+              onKeyDown={(e) => {
+                navegandoConTeclado.current = true
+                onKeyDown(e)
+              }}
+              onPointerDown={() => (navegandoConTeclado.current = false)}
+              className="grid grid-cols-7 gap-1 text-center"
+            >
+              {SEMANA.map((s, i) => (
+                <span
+                  key={s}
+                  role="columnheader"
+                  aria-label={SEMANA_LARGA[i]}
+                  className={cx("pb-1 font-label text-base tracking-wide", i === 6 ? "text-accent" : "text-muted-foreground")}
                 >
-                  {n}
-                </button>
-              )
-            })}
-          </div>
+                  {s}
+                </span>
+              ))}
+              {Array.from({ length: huecos }, (_, i) => (
+                <span key={`h${i}`} aria-hidden />
+              ))}
+              {dias.map((iso) => {
+                const sel = iso === valor
+                const off = fuera(iso)
+                const domingo = diaSemana(iso) === 6
+                return (
+                  <button
+                    key={iso}
+                    type="button"
+                    role="gridcell"
+                    data-fecha={iso}
+                    tabIndex={iso === foco ? 0 : -1}
+                    aria-selected={sel}
+                    aria-disabled={off}
+                    aria-label={formatoFecha(iso, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+                    onClick={() => elegir(iso)}
+                    onFocus={() => setFoco(iso)}
+                    className={cx(
+                      "relative mx-auto grid size-10 place-items-center rounded-full text-base tabular-nums transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                      sel
+                        ? "bg-accent font-bold text-accent-foreground"
+                        : off
+                          ? "cursor-not-allowed text-muted-foreground/40"
+                          : cx("hover:bg-muted", domingo ? "font-bold text-accent" : "text-foreground"),
+                      iso === hoy && !sel && "ring-1 ring-border",
+                    )}
+                  >
+                    {desdeIso(iso).d}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
           <p className="mt-3 text-sm text-muted-foreground">
-            Los domingos aparecen resaltados. También puedes moverte con las flechas del teclado.
+            {vista === "dias"
+              ? "Toca el mes de arriba para saltar a otro mes o año. Los domingos van resaltados."
+              : vista === "meses"
+                ? "Elige el mes."
+                : "Elige el año."}
           </p>
         </div>
       )}

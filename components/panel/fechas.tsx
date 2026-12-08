@@ -256,7 +256,7 @@ function FormFecha({ actual, onHecho }: { actual: Bautismo | null; onHecho: (men
         <label htmlFor="b-fecha" className="mb-1.5 block text-sm font-medium">
           Fecha
         </label>
-        <SelectorFecha id="b-fecha" name="fecha" defaultValue={actual?.fecha ?? ""} />
+        <SelectorFecha id="b-fecha" name="fecha" defaultValue={actual?.fecha ?? ""} min={hoy()} atajos="domingo" />
       </div>
       <div>
         <p className="mb-1.5 text-sm font-medium">Hora</p>
