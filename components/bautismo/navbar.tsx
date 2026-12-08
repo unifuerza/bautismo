@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Droplets, Menu, X } from "lucide-react"
+import Link from "next/link"
+import { Droplets, LockKeyhole, Menu, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { site } from "@/lib/site"
 
@@ -61,12 +62,13 @@ export function Navbar() {
               {l.label}
             </a>
           ))}
-          <a
-            href="#inscripcion"
-            className="rounded-full bg-white px-4 py-2 font-label text-lg tracking-wide text-deep transition hover:bg-accent"
+          <Link
+            href="/panel"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 font-label text-lg tracking-wide text-deep transition hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-deep"
           >
-            Quiero bautizarme
-          </a>
+            <LockKeyhole className="size-4" aria-hidden />
+            Acceso al panel
+          </Link>
         </div>
 
         <button
@@ -93,13 +95,14 @@ export function Navbar() {
               {l.label}
             </a>
           ))}
-          <a
-            href="#inscripcion"
+          <Link
+            href="/panel"
             onClick={() => setOpen(false)}
-            className="mt-3 block rounded-full bg-white py-3 text-center font-label text-lg tracking-wide text-deep"
+            className="mt-3 flex min-h-12 items-center justify-center gap-2 rounded-full bg-white font-label text-lg tracking-wide text-deep"
           >
-            Quiero bautizarme
-          </a>
+            <LockKeyhole className="size-4" aria-hidden />
+            Acceso al panel
+          </Link>
         </div>
       )}
     </header>
