@@ -6,6 +6,7 @@ import { btnPrimary, cx, inputCls, Modal, Tile } from "@/components/ui/bento"
 import { db } from "@/lib/panel"
 import { diasHasta, formatoFecha, horaCorta, hoy, proximo, type Bautismo } from "@/lib/bautismo"
 import { site } from "@/lib/site"
+import { SelectorFecha, SelectorHora } from "@/components/ui/fecha-hora"
 
 /** Pide a la web pública que se regenere ya con la fecha nueva (si falla, se actualiza sola en 5 min). */
 async function actualizarWeb() {
@@ -251,33 +252,15 @@ function FormFecha({ actual, onHecho }: { actual: Bautismo | null; onHecho: (men
 
   return (
     <form onSubmit={guardar} className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="b-fecha" className="mb-1.5 block text-sm font-medium">
-            Fecha
-          </label>
-          <input
-            id="b-fecha"
-            name="fecha"
-            type="date"
-            required
-            defaultValue={actual?.fecha ?? ""}
-            className={inputCls}
-          />
-        </div>
-        <div>
-          <label htmlFor="b-hora" className="mb-1.5 block text-sm font-medium">
-            Hora
-          </label>
-          <input
-            id="b-hora"
-            name="hora"
-            type="time"
-            required
-            defaultValue={actual?.hora.slice(0, 5) ?? "12:00"}
-            className={inputCls}
-          />
-        </div>
+      <div>
+        <label htmlFor="b-fecha" className="mb-1.5 block text-sm font-medium">
+          Fecha
+        </label>
+        <SelectorFecha id="b-fecha" name="fecha" defaultValue={actual?.fecha ?? ""} />
+      </div>
+      <div>
+        <p className="mb-1.5 text-sm font-medium">Hora</p>
+        <SelectorHora name="hora" defaultValue={actual?.hora ?? "12:00"} />
       </div>
       <div>
         <label htmlFor="b-lugar" className="mb-1.5 block text-sm font-medium">
