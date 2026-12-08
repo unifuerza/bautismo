@@ -2,8 +2,8 @@
 
 import * as React from "react"
 import type { Session } from "@supabase/supabase-js"
-import { Droplets, Loader2, LogIn, ShieldAlert } from "lucide-react"
-import { supabase } from "@/lib/supabase"
+import { Droplets, Eye, EyeOff, Loader2, LogIn, ShieldAlert } from "lucide-react"
+import { recordarSesion, setRecordarSesion, supabase, ultimoCorreo } from "@/lib/supabase"
 import { btnGhost, inputCls } from "@/components/ui/bento"
 import { site } from "@/lib/site"
 import type { Rol } from "@/lib/panel"
@@ -76,6 +76,13 @@ export function Cargando() {
 }
 
 export function Login() {
+  const [verPass, setVerPass] = React.useState(false)
+  const [recordar, setRecordar] = React.useState(true)
+  const [correoGuardado, setCorreoGuardado] = React.useState("")
+  React.useEffect(() => {
+    setRecordar(recordarSesion())
+    setCorreoGuardado(ultimoCorreo())
+  }, [])
   const [enviando, setEnviando] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [olvido, setOlvido] = React.useState(false)
@@ -149,10 +156,12 @@ export function Login() {
     e.preventDefault()
     if (!supabase) return setError("El panel no está configurado (faltan las variables de Supabase).")
     const d = new FormData(e.currentTarget)
+    const correo = String(d.get("email")).trim()
+    setRecordarSesion(recordar, correo)
     setEnviando(true)
     setError(null)
     const { error } = await supabase.auth.signInWithPassword({
-      email: String(d.get("email")).trim(),
+      email: correo,
       password: String(d.get("password")),
     })
     setEnviando(false)
@@ -171,21 +180,55 @@ export function Login() {
           <label htmlFor="email" className="mb-1.5 block text-sm font-medium">
             Correo
           </label>
-          <input id="email" name="email" type="email" required autoComplete="username" className={inputCls} />
+          <input
+            id="email"
+            name="email"
+            type="email"
+            required
+            autoComplete="username"
+            defaultValue={correoGuardado}
+            key={correoGuardado}
+            className={inputCls}
+          />
         </div>
         <div>
           <label htmlFor="password" className="mb-1.5 block text-sm font-medium">
             Contraseña
           </label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            required
-            autoComplete="current-password"
-            className={inputCls}
-          />
+          <div className="relative">
+            <input
+              id="password"
+              name="password"
+              type={verPass ? "text" : "password"}
+              required
+              autoComplete="current-password"
+              className={`${inputCls} pr-12`}
+            />
+            <button
+              type="button"
+              onClick={() => setVerPass((v) => !v)}
+              aria-label={verPass ? "Ocultar contraseña" : "Mostrar contraseña"}
+              aria-pressed={verPass}
+              className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-muted-foreground transition hover:text-foreground"
+            >
+              {verPass ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+            </button>
+          </div>
         </div>
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={recordar}
+            onChange={(e) => setRecordar(e.target.checked)}
+            className="size-5 shrink-0 accent-[var(--accent)]"
+          />
+          <span>
+            Recordarme en este dispositivo
+            <span className="block text-[12px] text-muted-foreground">
+              Desmárcalo en un ordenador compartido: la sesión se cerrará al cerrar el navegador.
+            </span>
+          </span>
+        </label>
         {error && (
           <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-300">
             {error}
