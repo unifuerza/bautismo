@@ -6,6 +6,7 @@
 import * as React from "react"
 import {
   BookOpenIcon,
+  CalendarDaysIcon,
   CameraIcon,
   Droplets,
   ExternalLinkIcon,
@@ -49,13 +50,14 @@ import {
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { ROL_LABEL, type Rol } from "@/lib/panel"
 import { site } from "@/lib/site"
+import { diasHasta, formatoFecha, horaCorta, type Bautismo } from "@/lib/bautismo"
 
-export type Vista = "resumen" | "candidatos" | "bautizados" | "libro" | "batas" | "equipo"
+export type Vista = "resumen" | "candidatos" | "fechas" | "bautizados" | "libro" | "batas" | "equipo"
 export type Accion = "nuevo" | "planchado" | null
 
 type ItemNav = { vista: Vista; titulo: string; icon: React.ReactNode; badge?: number; soloAdmin?: boolean }
 
-const VISTAS: Vista[] = ["resumen", "candidatos", "bautizados", "libro", "batas", "equipo"]
+const VISTAS: Vista[] = ["resumen", "candidatos", "fechas", "bautizados", "libro", "batas", "equipo"]
 
 /** Navegación por el hash (#/candidatos, #/batas/planchado…) para que funcione el botón Atrás. */
 export function useRuta() {
@@ -104,33 +106,48 @@ function NavLink({ item, activo }: { item: ItemNav; activo: boolean }) {
   )
 }
 
-function ProximoBautismoCard({ dias }: { dias: number | null }) {
-  const fecha = new Date(site.proximoBautismo.fechaISO).toLocaleDateString("es-ES", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  })
+function ProximoBautismoCard({ proximo }: { proximo: Bautismo | null }) {
+  const { setOpenMobile } = useSidebar()
+  const [dias, setDias] = React.useState<number | null>(null)
+  React.useEffect(() => {
+    setDias(proximo ? diasHasta(proximo.fecha) : null)
+  }, [proximo])
   return (
     <a
-      href="#/resumen"
+      href="#/fechas"
+      onClick={() => setOpenMobile(false)}
       className="flex flex-col gap-1 rounded-lg border bg-background px-4 py-3 transition-opacity hover:bg-sidebar-accent group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0"
     >
       <span className="font-label text-sm tracking-[0.12em] text-accent">Próximo bautismo</span>
-      <span className="text-sm font-bold first-letter:uppercase">{fecha}</span>
-      <span className="text-sm text-muted-foreground">
-        {site.proximoBautismo.hora}
-        {dias !== null && dias >= 0 ? ` · ${dias === 0 ? "es hoy" : `faltan ${dias} ${dias === 1 ? "día" : "días"}`}` : ""}
-      </span>
+      {proximo ? (
+        <>
+          <span className="text-sm font-bold first-letter:uppercase">
+            {formatoFecha(proximo.fecha, { weekday: "long", day: "numeric", month: "long" })}
+          </span>
+          <span className="text-sm text-muted-foreground">
+            {horaCorta(proximo.hora)}
+            {dias !== null && dias >= 0 ? ` · ${dias === 0 ? "es hoy" : `faltan ${dias} ${dias === 1 ? "día" : "días"}`}` : ""}
+          </span>
+        </>
+      ) : (
+        <span className="text-sm text-muted-foreground">Sin fecha programada</span>
+      )}
     </a>
   )
 }
 
-function PanelSidebar({ vista, admin, pendientes }: { vista: Vista; admin: boolean; pendientes: number }) {
+function PanelSidebar({
+  vista,
+  admin,
+  pendientes,
+  proximo,
+}: {
+  vista: Vista
+  admin: boolean
+  pendientes: number
+  proximo: Bautismo | null
+}) {
   const { setOpenMobile } = useSidebar()
-  const [dias, setDias] = React.useState<number | null>(null)
-  React.useEffect(() => {
-    setDias(Math.ceil((new Date(site.proximoBautismo.fechaISO).getTime() - Date.now()) / 86400000))
-  }, [])
 
   const grupos: { label: string; items: ItemNav[] }[] = [
     { label: "General", items: [{ vista: "resumen", titulo: "Resumen", icon: <LayoutGridIcon /> }] },
@@ -138,6 +155,7 @@ function PanelSidebar({ vista, admin, pendientes }: { vista: Vista; admin: boole
       label: "Bautismo",
       items: [
         { vista: "candidatos", titulo: "Candidatos", icon: <UsersIcon />, badge: pendientes },
+        { vista: "fechas", titulo: "Fechas de bautismo", icon: <CalendarDaysIcon /> },
         { vista: "bautizados", titulo: "Bautizados", icon: <CameraIcon /> },
         { vista: "libro", titulo: "Libro del bautismo", icon: <BookOpenIcon /> },
       ],
@@ -193,7 +211,7 @@ function PanelSidebar({ vista, admin, pendientes }: { vista: Vista; admin: boole
         ))}
       </SidebarContent>
       <SidebarFooter>
-        <ProximoBautismoCard dias={dias} />
+        <ProximoBautismoCard proximo={proximo} />
         <SidebarMenu className="mt-2">
           <SidebarMenuItem>
             <SidebarMenuButton asChild className="text-muted-foreground" size="sm" tooltip="Ver la web">
@@ -223,6 +241,7 @@ function PanelSidebar({ vista, admin, pendientes }: { vista: Vista; admin: boole
 const TITULOS: Record<Vista, string> = {
   resumen: "Resumen",
   candidatos: "Candidatos",
+  fechas: "Fechas de bautismo",
   bautizados: "Bautizados",
   libro: "Libro del bautismo",
   batas: "Batas",
@@ -275,6 +294,7 @@ export function PanelShell({
   email,
   admin,
   pendientes,
+  proximo,
   recargando,
   onRecargar,
   children,
@@ -285,6 +305,7 @@ export function PanelShell({
   email?: string
   admin: boolean
   pendientes: number
+  proximo: Bautismo | null
   recargando: boolean
   onRecargar: () => void
   children: React.ReactNode
@@ -292,7 +313,7 @@ export function PanelShell({
   return (
     <TooltipProvider>
       <SidebarProvider>
-        <PanelSidebar vista={vista} admin={admin} pendientes={pendientes} />
+        <PanelSidebar vista={vista} admin={admin} pendientes={pendientes} proximo={proximo} />
         <SidebarInset className="min-w-0 p-4 md:p-6">
           <header className="mb-6 flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-3">

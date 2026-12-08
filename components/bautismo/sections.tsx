@@ -1,5 +1,6 @@
 import { ArrowRight, Check, MapPin, Plus } from "lucide-react"
 import { site } from "@/lib/site"
+import { formatoFecha, horaCorta, type Bautismo } from "@/lib/bautismo"
 
 // Titulares de sección: la misma voz que la portada (Anton, mayúsculas)
 const h2 =
@@ -124,15 +125,12 @@ const traer = [
   "¡A tu familia y amigos para celebrar contigo!",
 ]
 
-function partesFecha(iso: string) {
-  const d = new Date(iso)
-  const f = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString("es-ES", o)
-  return { semana: f({ weekday: "long" }), dia: f({ day: "numeric" }), mes: f({ month: "long" }), anio: f({ year: "numeric" }) }
-}
-
-export function ProximoBautismo() {
-  const { hora, lugar, fechaISO } = site.proximoBautismo
-  const { semana, dia, mes, anio } = partesFecha(fechaISO)
+export function ProximoBautismo({ proximo }: { proximo: Bautismo | null }) {
+  const f = (o: Intl.DateTimeFormatOptions) => (proximo ? formatoFecha(proximo.fecha, o) : "")
+  const lugar = proximo?.lugar ?? site.contacto.direccion
+  const mapa = proximo
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(proximo.lugar)}`
+    : site.contacto.mapa
 
   return (
     <section id="proximo" className="scroll-mt-16 bg-background py-24 sm:py-32">
@@ -149,12 +147,23 @@ export function ProximoBautismo() {
           <div className="relative grid lg:grid-cols-[0.9fr_1.1fr]">
             {/* La fecha es la protagonista */}
             <div className="flex flex-col justify-center border-b border-white/10 p-8 sm:p-12 lg:border-b-0 lg:border-r">
-              <p className="font-label text-2xl capitalize tracking-[0.1em] text-accent">{semana}</p>
-              <p className="font-display text-[8rem] leading-[0.9] sm:text-[10rem]">{dia}</p>
-              <p className="font-label text-4xl capitalize tracking-[0.06em]">
-                {mes} {anio}
-              </p>
-              <p className="mt-4 font-label text-2xl tracking-[0.1em] text-white/80">{hora}</p>
+              {proximo ? (
+                <>
+                  <p className="font-label text-2xl capitalize tracking-[0.1em] text-accent">{f({ weekday: "long" })}</p>
+                  <p className="font-display text-[8rem] leading-[0.9] sm:text-[10rem]">{f({ day: "numeric" })}</p>
+                  <p className="font-label text-4xl capitalize tracking-[0.06em]">
+                    {f({ month: "long" })} {f({ year: "numeric" })}
+                  </p>
+                  <p className="mt-4 font-label text-2xl tracking-[0.1em] text-white/80">{horaCorta(proximo.hora)}</p>
+                </>
+              ) : (
+                <>
+                  <p className="font-display text-6xl uppercase leading-[0.95] sm:text-7xl">Fecha por confirmar</p>
+                  <p className="mt-4 max-w-sm text-lg text-white/80">
+                    Inscríbete y te avisaremos en cuanto se anuncie el próximo bautismo.
+                  </p>
+                </>
+              )}
             </div>
 
             <div className="p-8 sm:p-12">
@@ -164,7 +173,7 @@ export function ProximoBautismo() {
               <p className="mt-2 flex items-center gap-2 text-lg text-white/90">
                 <MapPin className="size-5 shrink-0 text-accent" aria-hidden />
                 <a
-                  href={site.contacto.mapa}
+                  href={mapa}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex min-h-11 items-center underline decoration-white/30 underline-offset-4 hover:decoration-white"

@@ -17,6 +17,8 @@ import { BatasTile, calcularPlanchadas, RegistroBatasTile } from "./batas"
 import { BautizadosTile, CandidatosTile } from "./candidatos"
 import { LibroTile } from "./libro"
 import { EquipoTile } from "./equipo"
+import { FechasTile } from "./fechas"
+import { proximo, type Bautismo } from "@/lib/bautismo"
 
 interface Datos {
   candidatos: Candidato[]
@@ -24,15 +26,17 @@ interface Datos {
   total: number
   fotos: Record<string, string>
   equipo: Miembro[]
+  bautismos: Bautismo[]
 }
 
 async function cargarDatos(admin: boolean): Promise<Datos> {
   const sb = db()
-  const [c, r, a, e] = await Promise.all([
+  const [c, r, a, e, b] = await Promise.all([
     sb.from("inscripciones_bautismo").select("*").order("created_at", { ascending: false }),
     sb.from("batas_registro").select("*").order("created_at", { ascending: false }),
     sb.from("ajustes").select("valor").eq("clave", "batas_total").maybeSingle(),
     admin ? sb.rpc("listar_equipo") : Promise.resolve({ data: [] as Miembro[], error: null }),
+    sb.from("bautismos").select("id, fecha, hora, lugar").order("fecha", { ascending: false }),
   ])
   if (c.error || r.error) throw new Error("No se pudieron cargar los datos.")
   const candidatos = (c.data ?? []) as Candidato[]
@@ -48,6 +52,7 @@ async function cargarDatos(admin: boolean): Promise<Datos> {
     total: Number(a.data?.valor ?? 0),
     fotos,
     equipo: (e.data ?? []) as Miembro[],
+    bautismos: (b.data ?? []) as Bautismo[],
   }
 }
 
@@ -115,6 +120,7 @@ function Dashboard({
       email={email}
       admin={admin}
       pendientes={pendientes}
+      proximo={proximo(datos.bautismos)}
       recargando={recargando}
       onRecargar={recargar}
     >
@@ -142,6 +148,12 @@ function Dashboard({
           onCambio={recargar}
           abrirNuevo={senal("nuevo")}
         />
+      )}
+
+      {vista === "fechas" && (
+        <div className="max-w-3xl">
+          <FechasTile bautismos={datos.bautismos} admin={admin} onCambio={recargar} abrirNuevo={senal("nuevo")} />
+        </div>
       )}
 
       {vista === "bautizados" && <BautizadosTile candidatos={datos.candidatos} fotos={datos.fotos} />}

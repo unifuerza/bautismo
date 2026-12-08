@@ -9,6 +9,7 @@ import { Area, AreaChart, CartesianGrid, Label, Line, LineChart, Pie, PieChart, 
 import {
   ArrowRightIcon,
   BookOpenIcon,
+  CalendarDaysIcon,
   ChevronRightIcon,
   ExternalLinkIcon,
   ShirtIcon,
@@ -434,6 +435,12 @@ function AccionesRapidas({ admin }: { admin: boolean }) {
       description: "Registrar a alguien a mano.",
       href: "#/candidatos/nuevo",
       icon: <UserPlusIcon aria-hidden="true" />,
+    },
+    admin && {
+      title: "Cambiar la fecha del bautismo",
+      description: "Se actualiza sola en la web.",
+      href: "#/fechas",
+      icon: <CalendarDaysIcon aria-hidden="true" />,
     },
     {
       title: "Registrar batas planchadas",

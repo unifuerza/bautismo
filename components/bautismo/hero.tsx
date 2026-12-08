@@ -1,6 +1,6 @@
 import { ArrowRight, CalendarDays, ChevronDown } from "lucide-react"
 import { GlassFold } from "@/components/ui/glass-fold"
-import { site } from "@/lib/site"
+import { formatoFecha, horaCorta, type Bautismo } from "@/lib/bautismo"
 
 // Azules de agua: cuerpo, fondo profundo y bordes iluminados
 const waterSettings = {
@@ -12,14 +12,12 @@ const waterSettings = {
   noise: 0.1,
 }
 
-// "domingo, 20 de diciembre"
-const fechaCorta = new Date(site.proximoBautismo.fechaISO).toLocaleDateString("es-ES", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-})
+export function Hero({ proximo }: { proximo: Bautismo | null }) {
+  // "domingo, 20 de diciembre"
+  const fechaCorta = proximo
+    ? formatoFecha(proximo.fecha, { weekday: "long", day: "numeric", month: "long" })
+    : null
 
-export function Hero() {
   return (
     <section
       id="inicio"
@@ -71,10 +69,14 @@ export function Hero() {
               className="mt-4 inline-flex min-h-11 items-center gap-2 text-base text-white/85 underline decoration-white/30 underline-offset-4 transition hover:decoration-white"
             >
               <CalendarDays className="size-4 text-accent" aria-hidden />
-              <span>
-                Próximo bautismo: {fechaCorta}{" "}
-                <span className="whitespace-nowrap">· {site.proximoBautismo.hora}</span>
-              </span>
+              {proximo ? (
+                <span>
+                  Próximo bautismo: {fechaCorta}{" "}
+                  <span className="whitespace-nowrap">· {horaCorta(proximo.hora)}</span>
+                </span>
+              ) : (
+                <span>Próximo bautismo: fecha por confirmar</span>
+              )}
             </a>
           </div>
         </div>

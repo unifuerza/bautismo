@@ -133,3 +133,13 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "form validation errors" 
 
 Las rutas del `SKILL.md` se ajustaron a instalación de proyecto (igual que hace su instalador oficial
 `uipro init --ai claude`).
+
+## Fechas de bautismo
+
+Las fechas se gestionan en el panel (**Fechas de bautismo**, coordinador o staff) y se guardan en la tabla
+`bautismos` de Supabase (lectura pública, escritura solo coordinador/staff). La web pública muestra siempre la
+próxima fecha (hoy incluido, hora de Madrid); si no hay ninguna, muestra «Fecha por confirmar».
+
+Sincronización: la portada se genera en el servidor con la fecha de Supabase. Al guardar un cambio en el panel,
+se llama a `/api/revalidar` (comprueba que quien llama es coordinador o staff) y la portada se regenera al
+momento; además se regenera sola cada 5 minutos.
