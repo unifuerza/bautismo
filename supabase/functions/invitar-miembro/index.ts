@@ -1,6 +1,7 @@
 // Invita a una persona al panel interno: crea su cuenta (si no existe), envía el correo
 // de invitación de Supabase Auth y la añade a la tabla `equipo` con su rol.
-// Solo pueden llamarla coordinadores y staff (se comprueba con public.es_admin()).
+// Solo pueden llamarla coordinadores y staff (public.es_admin()), y respetando la jerarquía
+// coordinador > staff > voluntario (public.puede_gestionar()).
 import { createClient } from "npm:@supabase/supabase-js@2"
 
 const ROLES = ["voluntario", "coordinador", "staff"]
@@ -80,6 +81,17 @@ Deno.serve(async (req) => {
   const existente = (existentes as { id: string; verificado: boolean }[] | null)?.[0]
 
   if (existente?.id === quien.user.id) return respuesta(400, { error: "No puedes cambiar tu propio acceso" })
+
+  // Jerarquía: el staff solo puede invitar o reenviar a voluntarios; el coordinador, a cualquiera
+  const { data: puede, error: errPuede } = await cliente.rpc("puede_gestionar", {
+    p_user: existente?.id ?? null,
+    p_rol: accion === "invitar" ? rol : null,
+  })
+  if (errPuede) return respuesta(500, { error: "No se pudo comprobar tu permiso" })
+  if (!puede)
+    return respuesta(403, {
+      error: "Tu rol no permite dar ese acceso. Solo un coordinador puede gestionar a staff y coordinadores.",
+    })
 
   let userId = existente?.id
   let enviado = false

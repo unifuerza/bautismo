@@ -9,14 +9,23 @@ export const ESTADO_LABEL: Record<Estado, string> = {
 }
 
 export type Rol = "voluntario" | "coordinador" | "staff"
-export const ROLES: readonly Rol[] = ["voluntario", "coordinador", "staff"] as const
+export const ROLES: readonly Rol[] = ["voluntario", "staff", "coordinador"] as const
 export const ROL_LABEL: Record<Rol, string> = {
   voluntario: "Voluntario",
   coordinador: "Coordinador",
   staff: "Staff",
 }
-/** Coordinador y staff tienen acceso total; el voluntario solo consulta y registra batas. */
+/** Coordinador y staff editan los datos; el voluntario solo consulta y registra batas. */
 export const esAdmin = (rol: Rol) => rol === "coordinador" || rol === "staff"
+
+/** Jerarquía: coordinador > staff > voluntario (la base de datos aplica la misma regla). */
+export const NIVEL: Record<Rol, number> = { voluntario: 1, staff: 2, coordinador: 3 }
+/** Roles que `yo` puede asignar: el coordinador, todos; el staff, solo los inferiores al suyo. */
+export const rolesAsignables = (yo: Rol): Rol[] =>
+  yo === "coordinador" ? [...ROLES] : ROLES.filter((r) => NIVEL[r] < NIVEL[yo])
+/** ¿Puede `yo` cambiar el rol o quitar el acceso a alguien con rol `otro`? */
+export const puedeGestionar = (yo: Rol, otro: Rol) =>
+  esAdmin(yo) && (yo === "coordinador" || NIVEL[otro] < NIVEL[yo])
 
 export interface Miembro {
   user_id: string

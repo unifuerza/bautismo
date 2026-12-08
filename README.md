@@ -59,21 +59,28 @@ Panel privado para el grupo de bautismo (diseño "bento" adaptado de Web3 Bento;
 
 ### Roles
 
-| Acción | Voluntario | Coordinador / Staff |
-|---|---|---|
-| Ver candidatos (nombre, teléfono, fecha de nacimiento, estado, foto) | ✓ | ✓ |
-| Añadir, editar o borrar candidatos; subir fotos | — | ✓ |
-| Registrar batas planchadas / usadas | ✓ | ✓ |
-| Borrar registros de batas; cambiar el total de batas | — | ✓ |
-| Leer el libro del bautismo | ✓ | ✓ |
-| Subir o reemplazar el PDF del libro | — | ✓ |
-| Gestionar el equipo (dar acceso, cambiar roles) | — | ✓ |
+Jerarquía: **Coordinador > Staff > Voluntario**.
 
-Los permisos se aplican en la base de datos (RLS + funciones `agregar_miembro`, `cambiar_rol`, `quitar_miembro`), no solo en la interfaz. Nadie puede cambiar su propio rol ni quitarse el acceso.
+| Acción | Voluntario | Staff | Coordinador |
+|---|---|---|---|
+| Ver candidatos (nombre, teléfono, fecha de nacimiento, estado, foto) | ✓ | ✓ | ✓ |
+| Añadir, editar o borrar candidatos; subir fotos | — | ✓ | ✓ |
+| Cambiar las fechas de bautismo | — | ✓ | ✓ |
+| Registrar batas planchadas / usadas | ✓ | ✓ | ✓ |
+| Borrar registros de batas; cambiar el total de batas | — | ✓ | ✓ |
+| Leer el libro del bautismo | ✓ | ✓ | ✓ |
+| Subir o reemplazar el PDF del libro | — | ✓ | ✓ |
+| Invitar o quitar voluntarios | — | ✓ | ✓ |
+| Nombrar, cambiar o quitar staff y coordinadores | — | — | ✓ |
+
+Los permisos se aplican en la base de datos (RLS + `puede_gestionar()`, usada por `cambiar_rol`,
+`quitar_miembro`, `agregar_miembro` y la función `invitar-miembro`), no solo en la interfaz. La tabla
+`equipo` no admite escrituras directas desde el navegador. Nadie puede cambiar su propio rol ni quitarse el acceso.
+Ver `supabase/migrations/20261208_jerarquia_roles.sql`.
 
 ### Dar acceso a una persona
 
-En el panel, sección **Equipo → Dar acceso** (coordinador o staff): nombre, correo y rol.
+En el panel, sección **Equipo → Dar acceso**: nombre, correo y rol (el staff solo puede invitar voluntarios).
 La función `invitar-miembro` (Supabase Edge Function, código en `supabase/functions/`) crea la cuenta y
 envía un **correo de invitación**. La persona pulsa el enlace, su correo queda verificado y crea su
 contraseña en `/panel/activar`. Mientras no lo haga aparece como «Pendiente de verificar» (con botón para

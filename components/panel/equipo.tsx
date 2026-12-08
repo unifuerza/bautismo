@@ -3,7 +3,7 @@
 import * as React from "react"
 import { Clock, Loader2, MailCheck, RotateCw, Send, ShieldCheck, Trash2, UserPlus } from "lucide-react"
 import { btnPrimary, cx, inputCls, Modal, Pills, Tile } from "@/components/ui/bento"
-import { db, hace, invitarMiembro, ROL_LABEL, ROLES, type Miembro, type Rol } from "@/lib/panel"
+import { db, hace, invitarMiembro, NIVEL, puedeGestionar, ROL_LABEL, rolesAsignables, type Miembro, type Rol } from "@/lib/panel"
 
 export const rolBadge: Record<Rol, string> = {
   voluntario: "bg-sky-400/15 text-sky-300",
@@ -19,15 +19,17 @@ function mensajeError(msg: string) {
   return "No se pudo guardar. Inténtalo de nuevo."
 }
 
-/** Gestión del equipo: solo coordinador y staff. */
+/** Gestión del equipo: coordinador (todos) y staff (solo voluntarios). */
 export function EquipoTile({
   miembros,
   yo,
+  miRol,
   onCambio,
   abrirNuevo = 0,
 }: {
   miembros: Miembro[]
   yo: string
+  miRol: Rol
   onCambio: () => void
   /** Cambia cada vez que una acción rápida pide dar acceso a alguien */
   abrirNuevo?: number
@@ -76,8 +78,8 @@ export function EquipoTile({
     onCambio()
   }
 
-  const orden: Record<Rol, number> = { staff: 0, coordinador: 1, voluntario: 2 }
-  const lista = [...miembros].sort((a, b) => orden[a.rol] - orden[b.rol] || a.nombre.localeCompare(b.nombre))
+  const lista = [...miembros].sort((a, b) => NIVEL[b.rol] - NIVEL[a.rol] || a.nombre.localeCompare(b.nombre))
+  const asignables = rolesAsignables(miRol)
 
   return (
     <Tile
@@ -95,7 +97,9 @@ export function EquipoTile({
     >
       <p className="-mt-2 mb-4 flex items-center gap-2 text-[12px] text-muted-foreground">
         <ShieldCheck className="size-3.5" />
-        Coordinador y Staff: acceso total. Voluntario: consulta candidatos, registra batas y lee el libro.
+        {miRol === "coordinador"
+          ? "Coordinador: gestiona todo y a todo el equipo. Staff: edita los datos y gestiona voluntarios. Voluntario: consulta candidatos, registra batas y lee el libro."
+          : "Como staff puedes editar los datos e invitar o quitar voluntarios. Los cambios de staff y coordinadores los hace un coordinador."}
       </p>
       {error && (
         <p role="alert" className="mb-3 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-300">
@@ -110,6 +114,7 @@ export function EquipoTile({
       <ul className="grid gap-2 md:grid-cols-2">
         {lista.map((m) => {
           const soyYo = m.user_id === yo
+          const gestionable = !soyYo && puedeGestionar(miRol, m.rol)
           return (
             <li
               key={m.user_id}
@@ -129,7 +134,7 @@ export function EquipoTile({
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 px-2 py-0.5 font-semibold text-amber-300">
                       <Clock className="size-3" /> Pendiente de verificar
                     </span>
-                    {!soyYo && (
+                    {gestionable && (
                       <button
                         type="button"
                         onClick={() => reenviar(m)}
@@ -142,20 +147,26 @@ export function EquipoTile({
                   </p>
                 )}
               </div>
-              {soyYo ? (
+              {!gestionable ? (
                 <span className={cx("rounded-full px-2.5 py-0.5 text-[11px] font-semibold", rolBadge[m.rol])}>
                   {ROL_LABEL[m.rol]}
                 </span>
               ) : (
                 <div className="flex items-center gap-1.5">
                   {ocupado === m.user_id && <Loader2 className="size-4 animate-spin text-muted-foreground" />}
-                  <Pills
-                    label={`Rol de ${m.nombre}`}
-                    value={m.rol}
-                    options={ROLES}
-                    onChange={(r) => cambiarRol(m, r)}
-                    render={(r) => ROL_LABEL[r]}
-                  />
+                  {asignables.length > 1 ? (
+                    <Pills
+                      label={`Rol de ${m.nombre}`}
+                      value={m.rol}
+                      options={asignables}
+                      onChange={(r) => cambiarRol(m, r)}
+                      render={(r) => ROL_LABEL[r]}
+                    />
+                  ) : (
+                    <span className={cx("rounded-full px-2.5 py-0.5 text-[11px] font-semibold", rolBadge[m.rol])}>
+                      {ROL_LABEL[m.rol]}
+                    </span>
+                  )}
                   <button
                     type="button"
                     onClick={() => quitar(m)}
@@ -173,6 +184,7 @@ export function EquipoTile({
 
       <Modal open={agregando} onClose={() => setAgregando(false)} title="Dar acceso al panel">
         <FormMiembro
+          asignables={asignables}
           onHecho={() => {
             setAgregando(false)
             onCambio()
@@ -183,7 +195,7 @@ export function EquipoTile({
   )
 }
 
-function FormMiembro({ onHecho }: { onHecho: () => void }) {
+function FormMiembro({ onHecho, asignables }: { onHecho: () => void; asignables: Rol[] }) {
   const [rol, setRol] = React.useState<Rol>("voluntario")
   const [guardando, setGuardando] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
@@ -241,7 +253,13 @@ function FormMiembro({ onHecho }: { onHecho: () => void }) {
       </div>
       <div>
         <p className="mb-1.5 text-sm font-medium">Rol</p>
-        <Pills label="Rol" value={rol} options={ROLES} onChange={setRol} render={(r) => ROL_LABEL[r]} />
+        {asignables.length > 1 ? (
+          <Pills label="Rol" value={rol} options={asignables} onChange={setRol} render={(r) => ROL_LABEL[r]} />
+        ) : (
+          <p className="text-[13px] text-muted-foreground">
+            Voluntario. Solo un coordinador puede dar acceso como staff o coordinador.
+          </p>
+        )}
       </div>
       {error && (
         <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-300">

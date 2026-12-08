@@ -197,7 +197,7 @@ function Dashboard({
       )}
 
       {vista === "equipo" && admin && (
-        <EquipoTile miembros={datos.equipo} yo={userId} onCambio={recargar} abrirNuevo={senal("nuevo")} />
+        <EquipoTile miembros={datos.equipo} yo={userId} miRol={rol} onCambio={recargar} abrirNuevo={senal("nuevo")} />
       )}
     </PanelShell>
   )
