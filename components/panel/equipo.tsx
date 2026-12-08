@@ -24,12 +24,18 @@ export function EquipoTile({
   miembros,
   yo,
   onCambio,
+  abrirNuevo = 0,
 }: {
   miembros: Miembro[]
   yo: string
   onCambio: () => void
+  /** Cambia cada vez que una acción rápida pide dar acceso a alguien */
+  abrirNuevo?: number
 }) {
   const [agregando, setAgregando] = React.useState(false)
+  React.useEffect(() => {
+    if (abrirNuevo) setAgregando(true)
+  }, [abrirNuevo])
   const [ocupado, setOcupado] = React.useState<string | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [aviso, setAviso] = React.useState<string | null>(null)

@@ -69,7 +69,7 @@ export function Tile({
   return (
     <section
       className={cx(
-        "relative flex min-w-0 flex-col overflow-hidden rounded-[26px] border border-border bg-card p-5 text-card-foreground",
+        "relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card p-5 text-card-foreground",
         className
       )}
       style={style}

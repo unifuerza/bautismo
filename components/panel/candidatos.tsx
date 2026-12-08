@@ -53,15 +53,21 @@ export function CandidatosTile({
   fotos,
   admin,
   onCambio,
+  abrirNuevo = 0,
 }: {
   candidatos: Candidato[]
   fotos: Record<string, string>
   admin: boolean
   onCambio: () => void
+  /** Cambia (1, 2, 3…) cada vez que una acción rápida pide abrir el formulario de alta */
+  abrirNuevo?: number
 }) {
   const [filtro, setFiltro] = React.useState<Filtro>("todos")
   const [q, setQ] = React.useState("")
   const [abierto, setAbierto] = React.useState<Candidato | "nuevo" | null>(null)
+  React.useEffect(() => {
+    if (abrirNuevo && admin) setAbierto("nuevo")
+  }, [abrirNuevo, admin])
 
   const lista = candidatos.filter(
     (c) =>
@@ -114,7 +120,7 @@ export function CandidatosTile({
           {candidatos.length === 0 ? "Aún no hay nadie inscrito." : "Nadie coincide con la búsqueda."}
         </p>
       ) : (
-        <ul className="-mx-2 mt-4 max-h-[460px] overflow-y-auto">
+        <ul className="-mx-2 mt-4">
           {lista.map((c) => {
             const e = edad(c.fecha_nacimiento)
             return (

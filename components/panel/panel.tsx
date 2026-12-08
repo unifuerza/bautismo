@@ -1,22 +1,18 @@
 "use client"
 
 import * as React from "react"
-import { Droplets, ExternalLink, LogOut, RefreshCw } from "lucide-react"
-import { supabase } from "@/lib/supabase"
-import { useReducedMotion } from "@/components/ui/bento"
 import {
   db,
   esAdmin,
   FOTOS,
-  ROL_LABEL,
   type Candidato,
   type Miembro,
   type RegistroBata,
   type Rol,
 } from "@/lib/panel"
-import { site } from "@/lib/site"
 import { Cargando, Login, SinPermiso, useAcceso } from "./acceso"
-import { HeroTile, ProximoTile } from "./resumen"
+import { DashboardResumen } from "./dashboard-resumen"
+import { PanelShell, useRuta } from "./shell"
 import { BatasTile, calcularPlanchadas, RegistroBatasTile } from "./batas"
 import { BautizadosTile, CandidatosTile } from "./candidatos"
 import { LibroTile } from "./libro"
@@ -60,12 +56,29 @@ export function PanelApp() {
   if (acceso.estado === "cargando") return <Cargando />
   if (acceso.estado === "fuera") return <Login />
   if (acceso.estado === "sin-permiso") return <SinPermiso email={acceso.session.user.email} />
-  return <Dashboard nombre={acceso.nombre} rol={acceso.rol} userId={acceso.session.user.id} />
+  return (
+    <Dashboard
+      nombre={acceso.nombre}
+      rol={acceso.rol}
+      userId={acceso.session.user.id}
+      email={acceso.session.user.email}
+    />
+  )
 }
 
-function Dashboard({ nombre, rol, userId }: { nombre: string; rol: Rol; userId: string }) {
-  const reduced = useReducedMotion()
+function Dashboard({
+  nombre,
+  rol,
+  userId,
+  email,
+}: {
+  nombre: string
+  rol: Rol
+  userId: string
+  email?: string
+}) {
   const admin = esAdmin(rol)
+  const ruta = useRuta()
   const [datos, setDatos] = React.useState<Datos | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [recargando, setRecargando] = React.useState(false)
@@ -89,83 +102,79 @@ function Dashboard({ nombre, rol, userId }: { nombre: string; rol: Rol; userId: 
   if (!datos) return error ? <ErrorCarga mensaje={error} onRetry={recargar} /> : <Cargando />
 
   const planchadas = calcularPlanchadas(datos.registro, datos.total)
-  const primerNombre = nombre.split(" ")[0]
+  const pendientes = datos.candidatos.filter((c) => c.estado !== "bautizado").length
+  // Un voluntario que entra en #/equipo ve el resumen
+  const vista = ruta.vista === "equipo" && !admin ? "resumen" : ruta.vista
+  const senal = (accion: typeof ruta.accion) => (ruta.accion === accion ? ruta.n : 0)
 
   return (
-    <div className="min-h-[100svh] bg-background px-4 py-4 text-foreground sm:px-8 sm:py-8">
-      <div className="mx-auto w-full max-w-[1180px]">
-        <nav className="mb-3 flex flex-wrap items-center justify-between gap-3 px-1" aria-label="Panel">
-          <div className="flex items-center gap-2.5">
-            <span className="grid size-9 place-items-center rounded-full bg-muted ring-1 ring-border">
-              <Droplets className="size-4 text-accent" />
-            </span>
-            <span className="font-brand text-base sm:text-lg">{site.nombre}</span>
-            <span className="hidden rounded-full border border-border px-2.5 py-0.5 text-[11px] text-muted-foreground sm:inline">
-              Panel interno
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={recargar}
-              className="grid size-9 place-items-center rounded-full border border-border text-muted-foreground transition hover:text-foreground"
-              aria-label="Actualizar datos"
-            >
-              <RefreshCw className={`size-4 ${recargando ? "animate-spin" : ""}`} />
-            </button>
-            <a
-              href="/"
-              target="_blank"
-              className="hidden items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[12px] text-muted-foreground transition hover:text-foreground sm:inline-flex"
-            >
-              Ver la web <ExternalLink className="size-3" />
-            </a>
-            <span className="flex items-center gap-2 rounded-full bg-foreground py-1 pl-3 pr-1 text-[12px] font-semibold text-background">
-              {nombre}
-              <span className="rounded-full bg-background px-2 py-0.5 text-[11px] text-foreground">
-                {ROL_LABEL[rol]}
-              </span>
-            </span>
-            <button
-              type="button"
-              onClick={() => supabase?.auth.signOut()}
-              className="grid size-9 place-items-center rounded-full border border-border text-muted-foreground transition hover:text-foreground"
-              aria-label="Cerrar sesión"
-            >
-              <LogOut className="size-4" />
-            </button>
-          </div>
-        </nav>
+    <PanelShell
+      vista={vista}
+      nombre={nombre}
+      rol={rol}
+      email={email}
+      admin={admin}
+      pendientes={pendientes}
+      recargando={recargando}
+      onRecargar={recargar}
+    >
+      {error && (
+        <p role="alert" className="rounded-xl bg-red-500/10 px-4 py-2 text-sm text-red-300">
+          {error}
+        </p>
+      )}
 
-        {error && (
-          <p role="alert" className="mb-3 rounded-2xl bg-red-500/10 px-4 py-2 text-sm text-red-300">
-            {error}
-          </p>
-        )}
+      {vista === "resumen" && (
+        <DashboardResumen
+          candidatos={datos.candidatos}
+          registro={datos.registro}
+          totalBatas={datos.total}
+          planchadas={planchadas}
+          admin={admin}
+        />
+      )}
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <HeroTile nombre={primerNombre} candidatos={datos.candidatos} reduced={reduced} />
-          <BatasTile
-            total={datos.total}
-            planchadas={planchadas}
-            persona={nombre}
-            admin={admin}
-            onCambio={recargar}
-          />
-          <ProximoTile candidatos={datos.candidatos} planchadas={planchadas} />
-          <CandidatosTile
-            candidatos={datos.candidatos}
-            fotos={datos.fotos}
-            admin={admin}
-            onCambio={recargar}
-          />
-          <RegistroBatasTile registro={datos.registro} admin={admin} onCambio={recargar} />
+      {vista === "candidatos" && (
+        <CandidatosTile
+          candidatos={datos.candidatos}
+          fotos={datos.fotos}
+          admin={admin}
+          onCambio={recargar}
+          abrirNuevo={senal("nuevo")}
+        />
+      )}
+
+      {vista === "bautizados" && <BautizadosTile candidatos={datos.candidatos} fotos={datos.fotos} />}
+
+      {vista === "libro" && (
+        <div className="max-w-xl">
           <LibroTile candidatos={datos.candidatos} admin={admin} />
-          <BautizadosTile candidatos={datos.candidatos} fotos={datos.fotos} />
-          {admin && <EquipoTile miembros={datos.equipo} yo={userId} onCambio={recargar} />}
         </div>
-      </div>
-    </div>
+      )}
+
+      {vista === "batas" && (
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+          {/* envoltorios: los bloques traen posiciones de rejilla del diseño anterior */}
+          <div className="min-w-0">
+            <BatasTile
+              total={datos.total}
+              planchadas={planchadas}
+              persona={nombre}
+              admin={admin}
+              onCambio={recargar}
+              abrirPlanchado={senal("planchado")}
+            />
+          </div>
+          <div className="min-w-0">
+            <RegistroBatasTile registro={datos.registro} admin={admin} onCambio={recargar} />
+          </div>
+        </div>
+      )}
+
+      {vista === "equipo" && admin && (
+        <EquipoTile miembros={datos.equipo} yo={userId} onCambio={recargar} abrirNuevo={senal("nuevo")} />
+      )}
+    </PanelShell>
   )
 }
 

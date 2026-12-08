@@ -27,15 +27,24 @@ export function BatasTile({
   persona,
   admin,
   onCambio,
+  abrirPlanchado = 0,
 }: {
   total: number
   planchadas: number
   persona: string
   admin: boolean
   onCambio: () => void
+  /** Cambia cada vez que una acción rápida pide registrar batas planchadas */
+  abrirPlanchado?: number
 }) {
   const [modo, setModo] = React.useState<"planchado" | "usado" | "total" | null>(null)
   const sinPlanchar = Math.max(0, total - planchadas)
+  React.useEffect(() => {
+    if (!abrirPlanchado) return
+    setModo(total === 0 ? (admin ? "total" : null) : "planchado")
+    // solo al recibir la orden, no cuando cambian los datos
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [abrirPlanchado])
 
   return (
     <Tile

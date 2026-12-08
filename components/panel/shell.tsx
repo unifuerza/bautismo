@@ -1,0 +1,322 @@
+"use client"
+
+// Estructura del panel adaptada de Efferd "app-shell-4": barra lateral (en el móvil, un menú deslizable),
+// cabecera con migas y menú de usuario.
+
+import * as React from "react"
+import {
+  BookOpenIcon,
+  CameraIcon,
+  Droplets,
+  ExternalLinkIcon,
+  LayoutGridIcon,
+  LogOutIcon,
+  PlusIcon,
+  RefreshCwIcon,
+  ShieldCheckIcon,
+  ShirtIcon,
+  UsersIcon,
+} from "lucide-react"
+import { supabase } from "@/lib/supabase"
+import { Button } from "@/components/ui/button"
+import { Separator } from "@/components/ui/separator"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarTrigger,
+  useSidebar,
+} from "@/components/ui/sidebar"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import { ROL_LABEL, type Rol } from "@/lib/panel"
+import { site } from "@/lib/site"
+
+export type Vista = "resumen" | "candidatos" | "bautizados" | "libro" | "batas" | "equipo"
+export type Accion = "nuevo" | "planchado" | null
+
+type ItemNav = { vista: Vista; titulo: string; icon: React.ReactNode; badge?: number; soloAdmin?: boolean }
+
+const VISTAS: Vista[] = ["resumen", "candidatos", "bautizados", "libro", "batas", "equipo"]
+
+/** Navegación por el hash (#/candidatos, #/batas/planchado…) para que funcione el botón Atrás. */
+export function useRuta() {
+  const [ruta, setRuta] = React.useState<{ vista: Vista; accion: Accion; n: number }>({
+    vista: "resumen",
+    accion: null,
+    n: 0,
+  })
+  React.useEffect(() => {
+    const leer = () => {
+      const [v, a] = window.location.hash.replace(/^#\/?/, "").split("/")
+      const vista = (VISTAS as string[]).includes(v) ? (v as Vista) : "resumen"
+      const accion: Accion = a === "nuevo" || a === "planchado" ? a : null
+      setRuta((r) => ({ vista, accion, n: accion ? r.n + 1 : r.n }))
+      // la acción se ejecuta una vez: se quita del hash para que Atrás no la repita
+      if (accion) window.history.replaceState(null, "", `#/${vista}`)
+      window.scrollTo({ top: 0 })
+    }
+    leer()
+    window.addEventListener("hashchange", leer)
+    return () => window.removeEventListener("hashchange", leer)
+  }, [])
+  return ruta
+}
+
+function iniciales(nombre: string) {
+  return nombre
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join("")
+}
+
+function NavLink({ item, activo }: { item: ItemNav; activo: boolean }) {
+  const { setOpenMobile } = useSidebar()
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton asChild isActive={activo} tooltip={item.titulo}>
+        <a href={`#/${item.vista}`} onClick={() => setOpenMobile(false)} aria-current={activo ? "page" : undefined}>
+          {item.icon}
+          <span>{item.titulo}</span>
+        </a>
+      </SidebarMenuButton>
+      {!!item.badge && <SidebarMenuBadge>{item.badge}</SidebarMenuBadge>}
+    </SidebarMenuItem>
+  )
+}
+
+function ProximoBautismoCard({ dias }: { dias: number | null }) {
+  const fecha = new Date(site.proximoBautismo.fechaISO).toLocaleDateString("es-ES", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  })
+  return (
+    <a
+      href="#/resumen"
+      className="flex flex-col gap-1 rounded-lg border bg-background px-4 py-3 transition-opacity hover:bg-sidebar-accent group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:opacity-0"
+    >
+      <span className="font-label text-sm tracking-[0.12em] text-accent">Próximo bautismo</span>
+      <span className="text-sm font-bold first-letter:uppercase">{fecha}</span>
+      <span className="text-sm text-muted-foreground">
+        {site.proximoBautismo.hora}
+        {dias !== null && dias >= 0 ? ` · ${dias === 0 ? "es hoy" : `faltan ${dias} ${dias === 1 ? "día" : "días"}`}` : ""}
+      </span>
+    </a>
+  )
+}
+
+function PanelSidebar({ vista, admin, pendientes }: { vista: Vista; admin: boolean; pendientes: number }) {
+  const { setOpenMobile } = useSidebar()
+  const [dias, setDias] = React.useState<number | null>(null)
+  React.useEffect(() => {
+    setDias(Math.ceil((new Date(site.proximoBautismo.fechaISO).getTime() - Date.now()) / 86400000))
+  }, [])
+
+  const grupos: { label: string; items: ItemNav[] }[] = [
+    { label: "General", items: [{ vista: "resumen", titulo: "Resumen", icon: <LayoutGridIcon /> }] },
+    {
+      label: "Bautismo",
+      items: [
+        { vista: "candidatos", titulo: "Candidatos", icon: <UsersIcon />, badge: pendientes },
+        { vista: "bautizados", titulo: "Bautizados", icon: <CameraIcon /> },
+        { vista: "libro", titulo: "Libro del bautismo", icon: <BookOpenIcon /> },
+      ],
+    },
+    { label: "Preparación", items: [{ vista: "batas", titulo: "Batas", icon: <ShirtIcon /> }] },
+    ...(admin
+      ? [{ label: "Administración", items: [{ vista: "equipo" as Vista, titulo: "Equipo", icon: <ShieldCheckIcon /> }] }]
+      : []),
+  ]
+
+  const principal = admin
+    ? { href: "#/candidatos/nuevo", titulo: "Añadir candidato" }
+    : { href: "#/batas/planchado", titulo: "Registrar batas" }
+
+  return (
+    <Sidebar collapsible="icon" variant="floating">
+      <SidebarHeader className="h-14 justify-center">
+        <SidebarMenuButton asChild size="lg">
+          <a href="#/resumen" onClick={() => setOpenMobile(false)}>
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted ring-1 ring-border">
+              <Droplets className="size-4 text-accent" />
+            </span>
+            <span className="font-brand text-base leading-tight tracking-[0.04em]">{site.nombre}</span>
+          </a>
+        </SidebarMenuButton>
+      </SidebarHeader>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                className="bg-sidebar-primary font-semibold text-sidebar-primary-foreground hover:bg-sidebar-primary/90 hover:text-sidebar-primary-foreground active:bg-sidebar-primary/90 active:text-sidebar-primary-foreground"
+                tooltip={principal.titulo}
+              >
+                <a href={principal.href} onClick={() => setOpenMobile(false)}>
+                  <PlusIcon />
+                  <span>{principal.titulo}</span>
+                </a>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
+        {grupos.map((g) => (
+          <SidebarGroup key={g.label}>
+            <SidebarGroupLabel>{g.label}</SidebarGroupLabel>
+            <SidebarMenu>
+              {g.items.map((item) => (
+                <NavLink key={item.vista} item={item} activo={item.vista === vista} />
+              ))}
+            </SidebarMenu>
+          </SidebarGroup>
+        ))}
+      </SidebarContent>
+      <SidebarFooter>
+        <ProximoBautismoCard dias={dias} />
+        <SidebarMenu className="mt-2">
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild className="text-muted-foreground" size="sm" tooltip="Ver la web">
+              <a href="/" target="_blank" rel="noreferrer">
+                <ExternalLinkIcon />
+                <span>Ver la web</span>
+              </a>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              className="text-muted-foreground"
+              size="sm"
+              tooltip="Cerrar sesión"
+              onClick={() => supabase?.auth.signOut()}
+            >
+              <LogOutIcon />
+              <span>Cerrar sesión</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+    </Sidebar>
+  )
+}
+
+const TITULOS: Record<Vista, string> = {
+  resumen: "Resumen",
+  candidatos: "Candidatos",
+  bautizados: "Bautizados",
+  libro: "Libro del bautismo",
+  batas: "Batas",
+  equipo: "Equipo",
+}
+
+function UsuarioMenu({ nombre, rol, email }: { nombre: string; rol: Rol; email?: string }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label={`Cuenta de ${nombre}`}
+          className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Avatar className="size-9">
+            <AvatarFallback className="bg-muted font-label text-base tracking-wide">{iniciales(nombre)}</AvatarFallback>
+          </Avatar>
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="flex flex-col gap-0.5">
+            <span className="font-semibold text-foreground">{nombre}</span>
+            {email && <span className="truncate text-xs font-normal text-muted-foreground">{email}</span>}
+            <span className="mt-1 w-fit rounded-full bg-muted px-2 py-0.5 text-xs font-normal">{ROL_LABEL[rol]}</span>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <a href="/" target="_blank" rel="noreferrer">
+            <ExternalLinkIcon />
+            Ver la web
+          </a>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem variant="destructive" onSelect={() => supabase?.auth.signOut()}>
+          <LogOutIcon />
+          Cerrar sesión
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+export function PanelShell({
+  vista,
+  nombre,
+  rol,
+  email,
+  admin,
+  pendientes,
+  recargando,
+  onRecargar,
+  children,
+}: {
+  vista: Vista
+  nombre: string
+  rol: Rol
+  email?: string
+  admin: boolean
+  pendientes: number
+  recargando: boolean
+  onRecargar: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <TooltipProvider>
+      <SidebarProvider>
+        <PanelSidebar vista={vista} admin={admin} pendientes={pendientes} />
+        <SidebarInset className="min-w-0 p-4 md:p-6">
+          <header className="mb-6 flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-3">
+              <SidebarTrigger className="size-9" aria-label="Abrir o cerrar el menú" />
+              <Separator className="h-4 data-[orientation=vertical]:self-center" orientation="vertical" />
+              <h1 className="truncate font-label text-2xl tracking-[0.06em]">{TITULOS[vista]}</h1>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                aria-label="Actualizar datos"
+                size="icon"
+                variant="ghost"
+                className="size-9"
+                onClick={onRecargar}
+              >
+                <RefreshCwIcon className={recargando ? "animate-spin" : ""} />
+              </Button>
+              <Separator className="h-4 data-[orientation=vertical]:self-center" orientation="vertical" />
+              <UsuarioMenu nombre={nombre} rol={rol} email={email} />
+            </div>
+          </header>
+          <div className="flex flex-1 flex-col gap-4">{children}</div>
+        </SidebarInset>
+      </SidebarProvider>
+    </TooltipProvider>
+  )
+}
